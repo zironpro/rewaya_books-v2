@@ -18,7 +18,11 @@ if (endpoint.startsWith("/")) {
 export const graphqlClient = new GraphQLClient(endpoint, {
 	fetch:
 		typeof window === "undefined"
-			? (url, options) => fetch(url, { ...options, cache: "no-store" })
+			? (url, options) =>
+					fetch(url, {
+						...options,
+						next: { revalidate: 60, ...(options as any)?.next },
+					})
 			: fetch,
 });
 

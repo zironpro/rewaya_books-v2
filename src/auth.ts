@@ -6,6 +6,8 @@ import GoogleProvider from "next-auth/providers/google";
 import clientPromise from "./lib/db/mongodb-client";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+	trustHost: true,
+	secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
 	adapter: MongoDBAdapter(clientPromise),
 	providers: [
 		GoogleProvider({

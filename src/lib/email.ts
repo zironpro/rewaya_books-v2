@@ -147,7 +147,7 @@ export async function sendContactEmail(name: string, email: string, message: str
 		const { data, error } = await resend.emails.send({
 			from: `Rewaya Contact <${fromEmail}>`,
 			to: supportEmail, // Send to the support inbox
-			reply_to: email, // Allow replying directly to the customer
+			replyTo: email, // Allow replying directly to the customer
 			subject: `New Contact Inquiry from ${name}`,
 			html,
 		});

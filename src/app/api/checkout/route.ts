@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 
 import { auth } from "@/auth";
 import { Cart } from "@/lib/db/models/Cart";
@@ -100,7 +101,11 @@ export async function POST(request: Request) {
 			});
 		}
 
-		const origin = request.headers.get("origin") || "http://localhost:3000";
+		const origin =
+			process.env.NEXTAUTH_URL ||
+			process.env.AUTH_URL ||
+			request.headers.get("origin") ||
+			"https://rewayabooks.com";
 
 		const items = cart.lineItems.map((item: any) => ({
 			productId: item.isBundle ? undefined : item.productId || item._id,
@@ -211,7 +216,7 @@ export async function POST(request: Request) {
 			const total = cartTotal + shippingCost + taxCost + codFee;
 
 			const newOrder = new Order({
-				userId: userId || undefined,
+				userId: (userId && mongoose.Types.ObjectId.isValid(userId)) ? userId : undefined,
 				email: contact?.email || authEmail || "guest@example.com",
 				status: "PENDING",
 				items,
@@ -352,16 +357,49 @@ export async function POST(request: Request) {
 			}
 		}
 
+		// Pre-create Order for Stripe payment
+		const stripeTotal = cartTotal + shippingCost + taxCost;
+		const isObjectIdUser = userId && mongoose.Types.ObjectId.isValid(userId);
+
+		const newOrder = new Order({
+			userId: isObjectIdUser ? userId : undefined,
+			email: contact?.email || authEmail || "guest@example.com",
+			status: "PENDING",
+			items,
+			total: stripeTotal,
+			shippingCost,
+			taxAmount: taxCost,
+			couponCode: appliedCouponDoc?.code,
+			discountAmount: baseCartTotal - cartTotal,
+			paymentMethod: "Stripe",
+			shippingMethod: shippingMethod === "express" ? "express" : "standard",
+			isPaid: false,
+			shippingAddress: {
+				firstName: shippingAddress?.firstName || "Unknown",
+				lastName: shippingAddress?.lastName || "Unknown",
+				addressLine1: shippingAddress?.addressLine1 || "Unknown",
+				addressLine2: shippingAddress?.addressLine2 || "",
+				city: shippingAddress?.city || "Unknown",
+				state: shippingAddress?.state || "Unknown",
+				postalCode: shippingAddress?.postalCode || "",
+				country: shippingAddress?.country || "UAE",
+				phone: contact?.phone || "",
+			},
+		});
+
+		await newOrder.save();
+
 		const stripeSession = await stripe.checkout.sessions.create({
 			payment_method_types: ["card"],
 			line_items,
 			discounts: stripeDiscounts,
 			mode: "payment",
-			success_url: `${origin}/thank-you?session_id={CHECKOUT_SESSION_ID}`,
+			success_url: `${origin}/thank-you?session_id={CHECKOUT_SESSION_ID}&orderId=${newOrder._id.toString()}`,
 			cancel_url: `${origin}/cart`,
 			customer_email: contact?.email || authEmail || undefined,
 			metadata: {
-				cartId: cart._id.toString(),
+				orderId: newOrder._id.toString(),
+				cartId: cart._id ? cart._id.toString() : "",
 				userId: userId || "",
 				// Pass shipping details so webhook can use it
 				s_first: shippingAddress?.firstName || "",
@@ -383,7 +421,10 @@ export async function POST(request: Request) {
 			billing_address_collection: "auto",
 		});
 
-		return NextResponse.json({ url: stripeSession.url });
+		newOrder.stripeTransactionId = stripeSession.id;
+		await newOrder.save();
+
+		return NextResponse.json({ url: stripeSession.url, orderId: newOrder._id.toString() });
 	} catch (error) {
 		console.error("Stripe checkout error:", error);
 		const errorMessage =

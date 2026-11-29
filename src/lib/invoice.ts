@@ -2,6 +2,7 @@ import { v2 as cloudinary } from "cloudinary";
 import fs from "fs";
 import path from "path";
 import PDFDocument from "pdfkit";
+// @ts-expect-error missing types for svg-to-pdfkit
 import SVGtoPDF from "svg-to-pdfkit";
 
 // Cloudinary is automatically configured if CLOUDINARY_URL is in the environment

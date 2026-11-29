@@ -15,8 +15,8 @@ const OrderSchema = new mongoose.Schema(
 		},
 		items: [
 			{
-				productId: { type: mongoose.Schema.Types.ObjectId, ref: "Product" },
-				bundleId: { type: mongoose.Schema.Types.ObjectId, ref: "Bundle" },
+				productId: { type: mongoose.Schema.Types.Mixed, ref: "Product" },
+				bundleId: { type: mongoose.Schema.Types.Mixed, ref: "Bundle" },
 				title: { type: String, required: true },
 				price: { type: Number, required: true },
 				quantity: { type: Number, required: true },
@@ -44,7 +44,7 @@ const OrderSchema = new mongoose.Schema(
 			addressLine2: { type: String },
 			city: { type: String, required: true },
 			state: { type: String, required: true },
-			postalCode: { type: String, required: true },
+			postalCode: { type: String, required: false, default: "" },
 			country: { type: String, required: true },
 			phone: { type: String },
 		},
