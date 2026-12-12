@@ -25,7 +25,7 @@ export function DashboardHero() {
 				</p>
 			</div>
 			<div className="z-10 flex w-full items-center gap-3 md:w-auto">
-				<Link className="w-full md:w-auto" href="/catalog/books">
+				<Link className="w-full md:w-auto" href="/admin/catalog/books">
 					<Button className="h-10 w-full gap-2 bg-white px-4 font-semibold text-primary text-sm shadow-md hover:bg-slate-100 md:w-auto">
 						<BookOpen className="h-4 w-4" />
 						Manage Books Catalog

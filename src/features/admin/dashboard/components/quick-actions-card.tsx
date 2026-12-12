@@ -13,7 +13,7 @@ export function QuickActionsCard() {
 			<div className="space-y-3">
 				<Link
 					className="group flex items-center justify-between rounded-lg border border-slate-200 p-3.5 transition-all hover:border-primary/50 hover:bg-primary/5 dark:border-slate-800"
-					href="/catalog/books"
+					href="/admin/catalog/books"
 				>
 					<div className="flex items-center gap-3 overflow-hidden">
 						<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
@@ -33,7 +33,7 @@ export function QuickActionsCard() {
 
 				<Link
 					className="group flex items-center justify-between rounded-lg border border-slate-200 p-3.5 transition-all hover:border-primary/50 hover:bg-primary/5 dark:border-slate-800"
-					href="/bundles"
+					href="/admin/bundles"
 				>
 					<div className="flex items-center gap-3 overflow-hidden">
 						<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
@@ -53,7 +53,7 @@ export function QuickActionsCard() {
 
 				<Link
 					className="group flex items-center justify-between rounded-lg border border-slate-200 p-3.5 transition-all hover:border-primary/50 hover:bg-primary/5 dark:border-slate-800"
-					href="/orders"
+					href="/admin/orders"
 				>
 					<div className="flex items-center gap-3 overflow-hidden">
 						<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">

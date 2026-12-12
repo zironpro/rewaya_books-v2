@@ -41,7 +41,7 @@ export function AdminLayoutView({
 						</Link>
 						<Link
 							className="font-medium text-base text-stone-500 transition-colors hover:text-primary"
-							href="/admin/users"
+							href="/admin/customers"
 						>
 							Users
 						</Link>

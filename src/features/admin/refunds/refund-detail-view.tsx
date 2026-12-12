@@ -90,7 +90,11 @@ export function RefundDetailView({ id }: { id: string }) {
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center gap-4">
-				<Button onClick={() => router.back()} size="icon" variant="ghost">
+				<Button
+					onClick={() => router.push("/admin/refunds")}
+					size="icon"
+					variant="ghost"
+				>
 					<ArrowLeft className="h-5 w-5" />
 				</Button>
 				<div>
