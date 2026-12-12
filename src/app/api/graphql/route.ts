@@ -48,6 +48,12 @@ async function uploadToCloudinaryIfNeeded(imageUrl: string): Promise<string> {
 	}
 }
 import { stripe } from "@/lib/stripe";
+import {
+	sendOrderCancelledEmail,
+	sendOrderDeliveredEmail,
+	sendOrderPaymentFailedEmail,
+	sendOrderShippedEmail,
+} from "@/lib/email";
 
 // Define the GraphQL schema
 const typeDefs = gql`
@@ -798,7 +804,7 @@ const resolvers = {
 			{ id, status }: { id: string; status: string }
 		) => {
 			await connectToDatabase();
-			const validStatuses = ["PENDING", "SHIPPED", "DELIVERED", "CANCELLED"];
+			const validStatuses = ["PENDING", "SHIPPED", "DELIVERED", "CANCELLED", "FAILED"];
 			if (!validStatuses.includes(status)) {
 				throw new Error("Invalid status");
 			}
@@ -817,7 +823,7 @@ const resolvers = {
 			});
 			if (!order) throw new Error("Order not found");
 
-			// Trigger Cancelled Notification and restore stock
+			// Trigger Status Notifications & Customer Emails
 			if (status === "CANCELLED" && existingOrder.status !== "CANCELLED") {
 				// Restore stock
 				for (const item of order.items) {
@@ -834,6 +840,51 @@ const resolvers = {
 					type: "cancelled",
 					orderId: order._id.toString(),
 				});
+
+				if (order.email) {
+					await sendOrderCancelledEmail(order, order.email).catch((err) =>
+						console.error("[GraphQL] Error sending cancellation email:", err)
+					);
+				}
+			} else if (status === "SHIPPED" && existingOrder.status !== "SHIPPED") {
+				await Notification.create({
+					title: "Order Shipped",
+					message: `Order #${order._id.toString().slice(-6).toUpperCase()} was marked as shipped.`,
+					type: "order",
+					orderId: order._id.toString(),
+				});
+
+				if (order.email) {
+					await sendOrderShippedEmail(order, order.email).catch((err) =>
+						console.error("[GraphQL] Error sending shipped email:", err)
+					);
+				}
+			} else if (status === "DELIVERED" && existingOrder.status !== "DELIVERED") {
+				await Notification.create({
+					title: "Order Delivered",
+					message: `Order #${order._id.toString().slice(-6).toUpperCase()} was marked as delivered.`,
+					type: "order",
+					orderId: order._id.toString(),
+				});
+
+				if (order.email) {
+					await sendOrderDeliveredEmail(order, order.email).catch((err) =>
+						console.error("[GraphQL] Error sending delivered email:", err)
+					);
+				}
+			} else if (status === "FAILED" && existingOrder.status !== "FAILED") {
+				await Notification.create({
+					title: "Order Failed",
+					message: `Order #${order._id.toString().slice(-6).toUpperCase()} failed.`,
+					type: "order",
+					orderId: order._id.toString(),
+				});
+
+				if (order.email) {
+					await sendOrderPaymentFailedEmail(order, order.email).catch((err) =>
+						console.error("[GraphQL] Error sending payment failed email:", err)
+					);
+				}
 			}
 
 			return order;
@@ -1334,7 +1385,18 @@ const resolvers = {
 
 			// When a refund is confirmed (e.g. manual/COD), also cancel the linked order
 			if (status === "REFUNDED" && request.orderId) {
-				await Order.findByIdAndUpdate(request.orderId, { status: "CANCELLED" });
+				const order = await Order.findByIdAndUpdate(
+					request.orderId,
+					{ status: "CANCELLED" },
+					{ new: true }
+				);
+				if (order && order.email) {
+					await sendOrderCancelledEmail(
+						order,
+						order.email,
+						request.adminNotes || "Refund accepted and processed"
+					).catch(console.error);
+				}
 			}
 
 			return request;
@@ -1367,6 +1429,13 @@ const resolvers = {
 
 				order.status = "CANCELLED";
 				await order.save();
+				if (order.email) {
+					await sendOrderCancelledEmail(
+						order,
+						order.email,
+						"Refund processed via Stripe"
+					).catch(console.error);
+				}
 
 				return request;
 			} catch (error: any) {

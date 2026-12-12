@@ -172,7 +172,7 @@ export function BookDetailView() {
 			<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
 				<div className="flex items-center gap-4">
 					<Button
-						onClick={() => router.push("/admin/catalog")}
+						onClick={() => router.push("/admin/catalog/books")}
 						size="icon"
 						variant="ghost"
 					>

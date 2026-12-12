@@ -417,6 +417,11 @@ export async function POST(request: Request) {
 				s_discount: (baseCartTotal - cartTotal).toString(),
 				s_method: shippingMethod === "express" ? "express" : "standard",
 			},
+			payment_intent_data: {
+				metadata: {
+					orderId: newOrder._id.toString(),
+				},
+			},
 			// Disable Stripe's built-in address collection since we collected it
 			billing_address_collection: "auto",
 		});

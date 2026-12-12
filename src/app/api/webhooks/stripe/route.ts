@@ -4,6 +4,10 @@ import { NextResponse } from "next/server";
 import { Cart } from "@/lib/db/models/Cart";
 import { Order } from "@/lib/db/models/Order";
 import connectToDatabase from "@/lib/db/mongodb";
+import {
+	sendOrderCancelledEmail,
+	sendOrderPaymentFailedEmail,
+} from "@/lib/email";
 import { fulfillOrder } from "@/lib/order-fulfillment";
 import { stripe } from "@/lib/stripe";
 
@@ -21,6 +25,7 @@ export async function POST(req: Request) {
 		return NextResponse.json({ error: "Webhook Error" }, { status: 400 });
 	}
 
+	// 1. Checkout Session Completed (Payment Succeeded)
 	if (event.type === "checkout.session.completed") {
 		const session = event.data.object as any;
 
@@ -31,7 +36,7 @@ export async function POST(req: Request) {
 			const cartId = session.metadata?.cartId;
 			const transactionId = (session.payment_intent as string) || session.id;
 
-			// 1. Direct fulfillment via metadata orderId
+			// Direct fulfillment via metadata orderId
 			if (orderId) {
 				const fulfilled = await fulfillOrder(orderId, transactionId, { cartId });
 				if (fulfilled) {
@@ -40,7 +45,7 @@ export async function POST(req: Request) {
 				}
 			}
 
-			// 2. Fallback: Search by Stripe session / transaction ID
+			// Fallback: Search by Stripe session / transaction ID
 			const existingOrder = await Order.findOne({
 				$or: [
 					{ stripeTransactionId: session.id },
@@ -59,7 +64,7 @@ export async function POST(req: Request) {
 				});
 			}
 
-			// 3. Fallback: If pre-created order wasn't found, construct from cart or line items
+			// Fallback: If pre-created order wasn't found, construct from cart
 			if (
 				cartId &&
 				mongoose.Types.ObjectId.isValid(cartId) &&
@@ -155,6 +160,108 @@ export async function POST(req: Request) {
 		} catch (error) {
 			console.error("[Stripe Webhook] Error processing checkout.session.completed:", error);
 			return NextResponse.json({ error: "Processing failed" }, { status: 500 });
+		}
+	}
+
+	// 2. Payment Intent Failed (Card declined, funds, timeout)
+	if (event.type === "payment_intent.payment_failed") {
+		const paymentIntent = event.data.object as any;
+		try {
+			await connectToDatabase();
+			const orderId = paymentIntent.metadata?.orderId;
+			let order = orderId ? await Order.findById(orderId) : null;
+			if (!order) {
+				order = await Order.findOne({
+					$or: [
+						{ stripeTransactionId: paymentIntent.id },
+						{ stripeTransactionId: paymentIntent.metadata?.sessionId },
+					],
+				});
+			}
+
+			if (order) {
+				order.status = "FAILED";
+				order.isPaid = false;
+				await order.save();
+
+				const failureMessage =
+					paymentIntent.last_payment_error?.message ||
+					"Payment could not be completed with the provided card.";
+
+				if (order.email) {
+					await sendOrderPaymentFailedEmail(order, order.email, failureMessage);
+				}
+				console.log(
+					`[Stripe Webhook] Marked order ${order._id} as FAILED and sent notification.`
+				);
+			}
+		} catch (err) {
+			console.error("[Stripe Webhook] Error handling payment failure:", err);
+		}
+	}
+
+	// 3. Checkout Session Async Payment Failed
+	if (event.type === "checkout.session.async_payment_failed") {
+		const session = event.data.object as any;
+		try {
+			await connectToDatabase();
+			const orderId = session.metadata?.orderId;
+			let order = orderId ? await Order.findById(orderId) : null;
+			if (!order) {
+				order = await Order.findOne({
+					$or: [
+						{ stripeTransactionId: session.id },
+						{ stripeTransactionId: session.payment_intent },
+					],
+				});
+			}
+
+			if (order) {
+				order.status = "FAILED";
+				order.isPaid = false;
+				await order.save();
+
+				if (order.email) {
+					await sendOrderPaymentFailedEmail(
+						order,
+						order.email,
+						"Your payment was declined or could not be completed."
+					);
+				}
+				console.log(
+					`[Stripe Webhook] Async payment failed for order ${order._id}, email sent.`
+				);
+			}
+		} catch (err) {
+			console.error("[Stripe Webhook] Error handling async payment failure:", err);
+		}
+	}
+
+	// 4. Charge Refunded
+	if (event.type === "charge.refunded") {
+		const charge = event.data.object as any;
+		try {
+			await connectToDatabase();
+			const paymentIntentId = charge.payment_intent;
+			if (paymentIntentId) {
+				const order = await Order.findOne({ stripeTransactionId: paymentIntentId });
+				if (order && order.status !== "CANCELLED") {
+					order.status = "CANCELLED";
+					await order.save();
+					if (order.email) {
+						await sendOrderCancelledEmail(
+							order,
+							order.email,
+							"Payment refunded via Stripe"
+						);
+					}
+					console.log(
+						`[Stripe Webhook] Order ${order._id} cancelled and refund email sent.`
+					);
+				}
+			}
+		} catch (err) {
+			console.error("[Stripe Webhook] Error handling charge refund:", err);
 		}
 	}
 

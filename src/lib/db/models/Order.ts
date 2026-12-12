@@ -10,7 +10,7 @@ const OrderSchema = new mongoose.Schema(
 		email: { type: String, required: true },
 		status: {
 			type: String,
-			enum: ["PENDING", "SHIPPED", "DELIVERED", "CANCELLED"],
+			enum: ["PENDING", "SHIPPED", "DELIVERED", "CANCELLED", "FAILED"],
 			default: "PENDING",
 		},
 		items: [
