@@ -549,7 +549,7 @@ const resolvers = {
 					{ categoryIds: category },
 				];
 
-				if (customOrderIds && customOrderIds.length > 0) {
+				if (customOrderIds && customOrderIds.length > 0 && !sort) {
 					const mongoose = require("mongoose");
 					const objectIds = customOrderIds
 						.map((id) => {
@@ -588,7 +588,7 @@ const resolvers = {
 
 			let pipeline: any[] = [{ $match: filter }];
 
-			if (customOrderIds && customOrderIds.length > 0) {
+			if (customOrderIds && customOrderIds.length > 0 && !sort) {
 				pipeline.push({
 					$addFields: {
 						indexFound: {
@@ -623,6 +623,7 @@ const resolvers = {
 						break;
 					case "newest":
 						sortObj.createdAt = -1;
+						sortObj._id = -1;
 						break;
 					default:
 						sortObj.sortOrder = 1;
@@ -926,13 +927,13 @@ const resolvers = {
 				await Category.updateMany(
 					{ _id: { $in: input.categoryIds } },
 					{
-						$push: { products: product._id },
+						$push: { products: { $each: [product._id], $position: 0 } },
 						$inc: { count: 1 },
 					}
 				);
 			} else if (input.categoryId) {
 				await Category.findByIdAndUpdate(input.categoryId, {
-					$push: { products: product._id },
+					$push: { products: { $each: [product._id], $position: 0 } },
 					$inc: { count: 1 },
 				});
 			} else if (input.categoryName) {
@@ -954,7 +955,7 @@ const resolvers = {
 				}
 
 				await Category.findByIdAndUpdate(cat._id, {
-					$push: { products: product._id },
+					$push: { products: { $each: [product._id], $position: 0 } },
 					$inc: { count: 1 },
 				});
 
@@ -1002,7 +1003,10 @@ const resolvers = {
 				if (addedIds.length > 0) {
 					await Category.updateMany(
 						{ _id: { $in: addedIds } },
-						{ $push: { products: id }, $inc: { count: 1 } }
+						{
+							$push: { products: { $each: [id], $position: 0 } },
+							$inc: { count: 1 },
+						}
 					);
 				}
 				if (removedIds.length > 0) {
@@ -1052,7 +1056,7 @@ const resolvers = {
 					}
 					if (newCategoryId) {
 						await Category.findByIdAndUpdate(newCategoryId, {
-							$push: { products: id },
+							$push: { products: { $each: [id], $position: 0 } },
 							$inc: { count: 1 },
 						});
 					}

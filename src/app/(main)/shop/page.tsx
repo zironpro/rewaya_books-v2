@@ -13,6 +13,7 @@ interface ShopPageProps {
 		category?: string;
 		page?: string;
 		limit?: string;
+		sort?: string;
 		minPrice?: string;
 		maxPrice?: string;
 	}>;
@@ -38,7 +39,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 	let totalCount = 0;
 	let totalPages = 0;
 	let categoryIdToSearch = category;
-	let customOrderIds: string[] = [];
+	const effectiveSort = sort || (category ? "newest" : undefined);
 	try {
 		const [categoriesRes] = await Promise.all([
 			graphqlClient.request(GetCategoriesDocument),
@@ -58,7 +59,6 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 
 			if (matchedCategory) {
 				categoryIdToSearch = matchedCategory.id;
-				customOrderIds = matchedCategory.products?.map((p: any) => p.id) || [];
 			}
 		}
 
@@ -67,11 +67,9 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 			{
 				category: categoryIdToSearch || undefined,
 				q: q || undefined,
-				sort: sort || undefined,
+				sort: effectiveSort,
 				page: currentPage,
 				limit: itemsPerPage,
-				customOrderIds:
-					!sort && customOrderIds.length > 0 ? customOrderIds : undefined,
 				inStockOnly: true,
 			}
 		);
@@ -90,9 +88,6 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 			categories={categories}
 			categoryIdToSearch={categoryIdToSearch}
 			currentPage={currentPage}
-			customOrderIds={
-				!sort && customOrderIds.length > 0 ? customOrderIds : undefined
-			}
 			searchQuery={q}
 			totalCount={totalCount}
 			totalPages={totalPages}

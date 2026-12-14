@@ -71,7 +71,8 @@ export const ShopView = ({
 			const res = await graphqlClient.request(GetProductsPaginatedDocument, {
 				category: categoryIdToSearch,
 				q: searchQuery,
-				sort: searchParams.get("sort") || undefined,
+				sort:
+					searchParams.get("sort") || (activeCategory ? "newest" : undefined),
 				page: nextPage,
 				limit: itemsPerPage,
 				customOrderIds: customOrderIds,
@@ -94,6 +95,7 @@ export const ShopView = ({
 		totalPages,
 		isFetching,
 		categoryIdToSearch,
+		activeCategory,
 		searchQuery,
 		searchParams,
 		itemsPerPage,
