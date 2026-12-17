@@ -11,6 +11,7 @@ import { ArrowLeft, BookOpen, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { BookImagesManager } from "@/features/admin/catalog/components/book-images-manager";
 import {
 	useCreateProductMutation,
 	useGetCategoriesQuery,
@@ -33,35 +34,7 @@ export function BookCreateView() {
 	const [newRibbon, setNewRibbon] = React.useState("");
 	const [newDescription, setNewDescription] = React.useState("");
 	const [newPublisher, setNewPublisher] = React.useState("");
-	const [newCoverImage, setNewCoverImage] = React.useState("");
-	const [isUploading, setIsUploading] = React.useState(false);
-
-	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
-
-		setIsUploading(true);
-		const formData = new FormData();
-		formData.append("file", file);
-
-		try {
-			const res = await fetch("/api/upload", {
-				method: "POST",
-				body: formData,
-			});
-			const data = await res.json();
-			if (data.url) {
-				setNewCoverImage(data.url);
-			} else {
-				alert(data.error || "Upload failed");
-			}
-		} catch (error) {
-			console.error("Upload error", error);
-			alert("Upload failed");
-		} finally {
-			setIsUploading(false);
-		}
-	};
+	const [newImages, setNewImages] = React.useState<string[]>([]);
 
 	const handleAddBook = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -97,7 +70,8 @@ export function BookCreateView() {
 					ribbon: newRibbon,
 					description: newDescription,
 					publisher: newPublisher,
-					coverImage: newCoverImage,
+					coverImage: newImages[0] || "",
+					images: newImages,
 				},
 			});
 			queryClient.invalidateQueries({ queryKey: ["GetProducts"] });
@@ -284,35 +258,13 @@ export function BookCreateView() {
 				<div className="space-y-6 lg:col-span-1">
 					<div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
 						<h2 className="font-bold text-lg text-slate-900 dark:text-white">
-							Cover Image
+							Book Images
 						</h2>
-						<div className="space-y-3">
-							<Input
-								accept="image/*"
-								className="h-10 w-full cursor-pointer text-sm file:mr-4 file:rounded-full file:border-0 file:bg-primary/10 file:px-4 file:py-1 file:font-semibold file:text-primary file:text-xs hover:file:bg-primary/20"
-								disabled={isUploading}
-								onChange={handleImageUpload}
-								type="file"
-							/>
-							{isUploading && (
-								<div className="animate-pulse text-slate-500 text-xs">
-									Uploading...
-								</div>
-							)}
-							{newCoverImage ? (
-								<div className="relative mx-auto mt-4 aspect-[2/3] w-full max-w-[200px] overflow-hidden rounded-lg border border-slate-200 shadow-sm">
-									<img
-										alt="Cover Preview"
-										className="h-full w-full object-cover"
-										src={newCoverImage}
-									/>
-								</div>
-							) : (
-								<div className="mx-auto mt-4 flex aspect-[2/3] w-full max-w-[200px] flex-col items-center justify-center rounded-lg border border-slate-300 border-dashed bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800/50">
-									<span className="text-sm">No image uploaded</span>
-								</div>
-							)}
-						</div>
+						<BookImagesManager
+							images={newImages}
+							onChange={setNewImages}
+							title={newTitle || "New Book"}
+						/>
 					</div>
 
 					<div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">

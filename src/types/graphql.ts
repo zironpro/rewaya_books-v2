@@ -493,6 +493,7 @@ export type ProductInput = {
   coverImage?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   format?: InputMaybe<Scalars['String']['input']>;
+  images?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   isbn?: InputMaybe<Scalars['String']['input']>;
   language?: InputMaybe<Scalars['String']['input']>;
   originalPrice?: InputMaybe<Scalars['Float']['input']>;
@@ -704,7 +705,7 @@ export type CreateProductMutationVariables = Exact<{
 }>;
 
 
-export type CreateProductMutation = { createProduct: { id: string, title: string, slug: string, price: number, stock: number | null, ribbon: string | null, publisher: string | null, description: string | null, language: string | null, categoryIds: Array<string | null> | null, categories: Array<{ id: string, name: string, slug: string } | null> | null } };
+export type CreateProductMutation = { createProduct: { id: string, title: string, slug: string, price: number, stock: number | null, coverImage: string | null, images: Array<string | null> | null, ribbon: string | null, publisher: string | null, description: string | null, language: string | null, categoryIds: Array<string | null> | null, categories: Array<{ id: string, name: string, slug: string } | null> | null } };
 
 export type UpdateProductMutationVariables = Exact<{
   id: string | number;
@@ -712,7 +713,7 @@ export type UpdateProductMutationVariables = Exact<{
 }>;
 
 
-export type UpdateProductMutation = { updateProduct: { id: string, title: string, slug: string, price: number, stock: number | null, ribbon: string | null, publisher: string | null, description: string | null, language: string | null, categoryIds: Array<string | null> | null, categories: Array<{ id: string, name: string, slug: string } | null> | null } };
+export type UpdateProductMutation = { updateProduct: { id: string, title: string, slug: string, price: number, stock: number | null, coverImage: string | null, images: Array<string | null> | null, ribbon: string | null, publisher: string | null, description: string | null, language: string | null, categoryIds: Array<string | null> | null, categories: Array<{ id: string, name: string, slug: string } | null> | null } };
 
 export type DeleteProductMutationVariables = Exact<{
   id: string | number;
@@ -1072,6 +1073,8 @@ export const CreateProductDocument = new TypedDocumentString(`
     slug
     price
     stock
+    coverImage
+    images
     ribbon
     publisher
     description
@@ -1107,6 +1110,8 @@ export const UpdateProductDocument = new TypedDocumentString(`
     slug
     price
     stock
+    coverImage
+    images
     ribbon
     publisher
     description

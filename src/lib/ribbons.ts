@@ -48,3 +48,21 @@ export function formatRibbonLabel(token: string): string {
 		.map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
 		.join(" ");
 }
+
+/**
+ * Sort products with the latest created books first, falling back to MongoDB ObjectId order.
+ */
+export function sortByNewest<T extends { id?: string; createdAt?: string | null }>(
+	items: T[]
+): T[] {
+	return [...items].sort((a, b) => {
+		const timeA = a.createdAt
+			? Number(a.createdAt) || Date.parse(a.createdAt) || 0
+			: 0;
+		const timeB = b.createdAt
+			? Number(b.createdAt) || Date.parse(b.createdAt) || 0
+			: 0;
+		if (timeB !== timeA) return timeB - timeA;
+		return String(b.id || "").localeCompare(String(a.id || ""));
+	});
+}

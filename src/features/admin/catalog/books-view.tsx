@@ -310,6 +310,14 @@ export function BooksView() {
 							description: row.description || "",
 							publisher: row.publisher || "",
 							coverImage: row.coverImage || "",
+							...(row.images
+								? {
+										images: row.images
+											.split(",")
+											.map((s: string) => s.trim())
+											.filter(Boolean),
+									}
+								: {}),
 							sortOrder: row.sortOrder
 								? Number.parseInt(row.sortOrder)
 								: undefined,
@@ -405,6 +413,7 @@ export function BooksView() {
 				description: book.description || "",
 				publisher: book.publisher || "",
 				coverImage: book.coverImage || "",
+				images: Array.isArray(book.images) ? book.images.join(", ") : "",
 				sortOrder: book.sortOrder || 0,
 			}));
 			const csv = Papa.unparse(exportData);

@@ -8,6 +8,8 @@ export const CREATE_PRODUCT = gql`
       slug
       price
       stock
+      coverImage
+      images
       ribbon
       publisher
       description
@@ -30,6 +32,8 @@ export const UPDATE_PRODUCT = gql`
       slug
       price
       stock
+      coverImage
+      images
       ribbon
       publisher
       description

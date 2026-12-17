@@ -251,6 +251,7 @@ input ProductInput {
 	originalPrice: Float
 	stock: Int
 	coverImage: String
+	images: [String]
 	categoryId: String
 	categorySlug: String
 	categoryName: String

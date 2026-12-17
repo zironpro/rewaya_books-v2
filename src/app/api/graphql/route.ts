@@ -48,6 +48,32 @@ async function uploadToCloudinaryIfNeeded(imageUrl: string): Promise<string> {
 	}
 }
 import { stripe } from "@/lib/stripe";
+
+async function normalizeProductImages(
+	input: any,
+	options: { fallbackToCover?: boolean } = {}
+) {
+	if (input.coverImage) {
+		input.coverImage = await uploadToCloudinaryIfNeeded(input.coverImage);
+	}
+	if (Array.isArray(input.images)) {
+		const cleaned = await Promise.all(
+			input.images
+				.filter((img: any) => typeof img === "string" && img.trim().length > 0)
+				.map((img: string) => uploadToCloudinaryIfNeeded(img.trim()))
+		);
+		const deduped = Array.from(new Set(cleaned.filter(Boolean)));
+		if (input.coverImage && !deduped.includes(input.coverImage)) {
+			deduped.unshift(input.coverImage);
+		}
+		if (!input.coverImage && deduped.length > 0) {
+			input.coverImage = deduped[0];
+		}
+		input.images = deduped;
+	} else if (options.fallbackToCover && input.coverImage) {
+		input.images = [input.coverImage];
+	}
+}
 import {
 	sendOrderCancelledEmail,
 	sendOrderDeliveredEmail,
@@ -315,6 +341,7 @@ const typeDefs = gql`
     originalPrice: Float
     stock: Int
     coverImage: String
+    images: [String]
     categoryId: String
     categorySlug: String
     categoryName: String
@@ -924,12 +951,7 @@ const resolvers = {
 			await connectToDatabase();
 			console.log("CREATE PRODUCT INPUT:", input);
 
-			if (input.coverImage) {
-				input.coverImage = await uploadToCloudinaryIfNeeded(input.coverImage);
-				if (input.coverImage && (!input.images || input.images.length === 0)) {
-					input.images = [input.coverImage];
-				}
-			}
+			await normalizeProductImages(input, { fallbackToCover: true });
 
 			if (input.sortOrder === undefined || input.sortOrder === null) {
 				const maxProduct = await Product.findOne().sort({ sortOrder: -1 });
@@ -1010,14 +1032,10 @@ const resolvers = {
 			await connectToDatabase();
 			console.log("UPDATE PRODUCT INPUT:", input);
 
-			if (input.coverImage) {
-				input.coverImage = await uploadToCloudinaryIfNeeded(input.coverImage);
-				if (input.coverImage && (!input.images || input.images.length === 0)) {
-					input.images = [input.coverImage];
-				}
-			}
-
 			const oldProduct = await Product.findById(id);
+			await normalizeProductImages(input, {
+				fallbackToCover: !oldProduct?.images || oldProduct.images.length === 0,
+			});
 
 			if (input.categoryIds) {
 				const oldCategoryIds = oldProduct.categoryIds || [];

@@ -1,6 +1,6 @@
 import { HomepageView } from "@/features/home/homepage-view";
 import { graphqlClient } from "@/lib/graphql-client";
-import { hasRibbon } from "@/lib/ribbons";
+import { hasRibbon, sortByNewest } from "@/lib/ribbons";
 import {
 	GetBundlesDocument,
 	GetCategoriesDocument,
@@ -38,26 +38,19 @@ export default async function Home() {
 		console.error("Failed to fetch homepage data", e);
 	}
 
-	const byNewest = (list: any[]) =>
-		[...list].sort((a, b) => {
-			const timeA = a.createdAt ? Number(a.createdAt) || Date.parse(a.createdAt) || 0 : 0;
-			const timeB = b.createdAt ? Number(b.createdAt) || Date.parse(b.createdAt) || 0 : 0;
-			return timeB - timeA;
-		});
-
-	const newArrivalBooks = byNewest(
+	const newArrivalBooks = sortByNewest(
 		products.filter((p: any) =>
 			hasRibbon(p.ribbon, ["new arrival", "new arrivals"])
 		)
 	).slice(0, 12);
 
-	const newTitleBooks = byNewest(
+	const newTitleBooks = sortByNewest(
 		products.filter((p: any) =>
 			hasRibbon(p.ribbon, ["new title", "new titles"])
 		)
 	).slice(0, 12);
 
-	const saleBooks = byNewest(
+	const saleBooks = sortByNewest(
 		products.filter((p: any) => hasRibbon(p.ribbon, ["sale", "on sale"]))
 	).slice(0, 12);
 

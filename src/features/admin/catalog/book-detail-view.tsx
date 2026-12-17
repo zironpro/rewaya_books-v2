@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,7 +10,6 @@ import {
 	BookOpen,
 	CheckCircle,
 	Edit,
-	Image as ImageIcon,
 	Package,
 	Save,
 	X,
@@ -21,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { BookImagesManager } from "@/features/admin/catalog/components/book-images-manager";
 import {
 	useGetCategoriesQuery,
 	useGetProductBySlugQuery,
@@ -40,7 +39,6 @@ export function BookDetailView() {
 	const categories = categoriesData?.categories || [];
 
 	const [isEditing, setIsEditing] = useState(false);
-	const [isUploading, setIsUploading] = useState(false);
 
 	// Form states
 	const [editTitle, setEditTitle] = useState("");
@@ -53,7 +51,7 @@ export function BookDetailView() {
 	const [editRibbon, setEditRibbon] = useState("");
 	const [editDescription, setEditDescription] = useState("");
 	const [editPublisher, setEditPublisher] = useState("");
-	const [editCoverImage, setEditCoverImage] = useState("");
+	const [editImages, setEditImages] = useState<string[]>([]);
 
 	useEffect(() => {
 		if (book && !isEditing) {
@@ -71,7 +69,14 @@ export function BookDetailView() {
 			setEditRibbon(book.ribbon || "");
 			setEditDescription(book.description || "");
 			setEditPublisher(book.publisher || "");
-			setEditCoverImage(book.coverImage || "");
+			const mergedImages = Array.from(
+				new Set(
+					[book.coverImage, ...(book.images || [])].filter(
+						(img): img is string => Boolean(img)
+					)
+				)
+			);
+			setEditImages(mergedImages);
 		}
 	}, [book, isEditing]);
 
@@ -102,33 +107,6 @@ export function BookDetailView() {
 		);
 	}
 
-	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
-
-		setIsUploading(true);
-		const formData = new FormData();
-		formData.append("file", file);
-
-		try {
-			const res = await fetch("/api/upload", {
-				method: "POST",
-				body: formData,
-			});
-			const data = await res.json();
-			if (data.url) {
-				setEditCoverImage(data.url);
-			} else {
-				alert(data.error || "Upload failed");
-			}
-		} catch (error) {
-			console.error("Upload error", error);
-			alert("Upload failed");
-		} finally {
-			setIsUploading(false);
-		}
-	};
-
 	const handleSave = async () => {
 		const priceNum = Number.parseFloat(editPrice) || 0;
 		const stockNum = Number.parseInt(editStock) || 0;
@@ -153,7 +131,8 @@ export function BookDetailView() {
 					ribbon: editRibbon,
 					description: editDescription,
 					publisher: editPublisher,
-					coverImage: editCoverImage,
+					coverImage: editImages[0] || "",
+					images: editImages,
 				},
 			});
 			queryClient.invalidateQueries({ queryKey: ["GetProducts"] });
@@ -418,44 +397,27 @@ export function BookDetailView() {
 
 				{/* Right Column: Image & Status */}
 				<div className="space-y-6">
-					{/* Cover Image */}
+					{/* Book Images */}
 					<div className="rounded-lg border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
 						<h2 className="mb-4 font-bold text-lg text-slate-900 dark:text-white">
-							Cover Image
+							Book Images
 						</h2>
-						<div className="flex flex-col items-center justify-center space-y-4">
-							{isEditing ? (
-								<div className="w-full">
-									<Input
-										accept="image/*"
-										className="w-full cursor-pointer file:mr-4 file:rounded-full file:border-0 file:bg-primary/10 file:px-4 file:py-1 file:font-semibold file:text-primary file:text-xs hover:file:bg-primary/20"
-										disabled={isUploading}
-										onChange={handleImageUpload}
-										type="file"
-									/>
-									{isUploading && (
-										<div className="mt-2 animate-pulse text-slate-500 text-xs">
-											Uploading...
-										</div>
-									)}
-								</div>
-							) : null}
-
-							{editCoverImage || book.coverImage ? (
-								<Image
-									alt={book.title}
-									className="rounded-md object-cover shadow-sm"
-									height={450}
-									src={isEditing ? editCoverImage : book.coverImage || ""}
-									width={300}
-								/>
-							) : (
-								<div className="flex h-[300px] w-full flex-col items-center justify-center rounded-md bg-slate-50 text-slate-400 dark:bg-slate-800/50">
-									<ImageIcon className="mb-2 h-10 w-10" />
-									<span>No cover image</span>
-								</div>
-							)}
-						</div>
+						<BookImagesManager
+							images={
+								isEditing
+									? editImages
+									: Array.from(
+											new Set(
+												[book.coverImage, ...(book.images || [])].filter(
+													(img): img is string => Boolean(img)
+												)
+											)
+										)
+							}
+							onChange={setEditImages}
+							readOnly={!isEditing}
+							title={book.title}
+						/>
 					</div>
 
 					{/* Key Metrics */}

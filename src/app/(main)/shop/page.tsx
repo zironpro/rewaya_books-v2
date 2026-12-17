@@ -1,6 +1,6 @@
 import { ShopView } from "@/features/shop/shop-view";
 import { graphqlClient } from "@/lib/graphql-client";
-import { hasRibbon } from "@/lib/ribbons";
+import { hasRibbon, sortByNewest } from "@/lib/ribbons";
 import {
 	GetCategoriesDocument,
 	GetProductsDocument,
@@ -103,21 +103,21 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 				);
 			}
 
-			filtered.sort((a: any, b: any) => {
-				if (effectiveSort === "price-asc") return (a.price || 0) - (b.price || 0);
-				if (effectiveSort === "price-desc") return (b.price || 0) - (a.price || 0);
-				if (effectiveSort === "title-asc")
-					return (a.title || "").localeCompare(b.title || "");
-				if (effectiveSort === "title-desc")
-					return (b.title || "").localeCompare(a.title || "");
-				const timeA = a.createdAt
-					? Number(a.createdAt) || Date.parse(a.createdAt) || 0
-					: 0;
-				const timeB = b.createdAt
-					? Number(b.createdAt) || Date.parse(b.createdAt) || 0
-					: 0;
-				return timeB - timeA;
-			});
+			if (effectiveSort && effectiveSort !== "newest") {
+				filtered.sort((a: any, b: any) => {
+					if (effectiveSort === "price-asc")
+						return (a.price || 0) - (b.price || 0);
+					if (effectiveSort === "price-desc")
+						return (b.price || 0) - (a.price || 0);
+					if (effectiveSort === "title-asc")
+						return (a.title || "").localeCompare(b.title || "");
+					if (effectiveSort === "title-desc")
+						return (b.title || "").localeCompare(a.title || "");
+					return 0;
+				});
+			} else {
+				filtered = sortByNewest(filtered);
+			}
 
 			books = filtered;
 			totalCount = filtered.length;
