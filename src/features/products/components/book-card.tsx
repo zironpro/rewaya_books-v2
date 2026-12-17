@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 
 import { AddToCartButton } from "@/features/products/components/add-to-cart-button";
 import { WishlistToggleButton } from "@/features/wishlist/components/wishlist-toggle-button";
+import { formatRibbonLabel, parseRibbons } from "@/lib/ribbons";
 import type { BookProps } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,7 @@ export function BookCard({
 	coverImage,
 	category,
 	badge,
+	ribbon,
 	defaultVariant,
 	availableForSale,
 	stock,
@@ -28,6 +30,9 @@ export function BookCard({
 }: BookProps & { coverImage?: string; images?: string[] }) {
 	const productHref = `/product/${slug ?? id}`;
 	const finalImage = image || coverImage || (images && images.length > 0 ? images[0] : "");
+	const ribbonTokens = parseRibbons(ribbon);
+	const displayBadges =
+		ribbonTokens.length > 0 ? ribbonTokens : badge ? [badge] : [];
 
 	return (
 		<div className="group relative">
@@ -139,26 +144,69 @@ export function BookCard({
 				</div>
 
 				<div className="absolute top-4 left-4 z-10 flex flex-col items-start gap-1">
-					{badge === "best seller" && (
-						<span className="rounded bg-secondary px-2 py-1 font-medium text-white text-xs shadow-sm">
-							Best Seller
-						</span>
-					)}
-					{badge === "new arrival" && (
-						<span className="rounded bg-primary px-2 py-1 font-medium text-white text-xs shadow-sm">
-							New Arrival
-						</span>
-					)}
-					{badge === "new seller" && (
-						<span className="rounded border-primary border-l-4 bg-mauve-800 px-3 py-1 font-medium text-white text-xs shadow-sm">
-							New Seller
-						</span>
-					)}
-					{/* {price < 50 && !badge && (
-						<span className="rounded bg-primary px-2 py-1 font-medium text-white text-xs shadow-sm">
-							Special Offer
-						</span>
-					)} */}
+					{displayBadges.map((rawBadge) => {
+						const normalized = rawBadge.trim().toLowerCase();
+						const label = formatRibbonLabel(rawBadge);
+
+						if (normalized === "best seller" || normalized === "best sellers") {
+							return (
+								<span
+									className="rounded bg-secondary px-2 py-1 font-medium text-white text-xs shadow-sm"
+									key={rawBadge}
+								>
+									{label}
+								</span>
+							);
+						}
+						if (normalized === "new arrival" || normalized === "new arrivals") {
+							return (
+								<span
+									className="rounded bg-primary px-2 py-1 font-medium text-white text-xs shadow-sm"
+									key={rawBadge}
+								>
+									{label}
+								</span>
+							);
+						}
+						if (normalized === "new title" || normalized === "new titles") {
+							return (
+								<span
+									className="rounded bg-emerald-600 px-2 py-1 font-medium text-white text-xs shadow-sm"
+									key={rawBadge}
+								>
+									{label}
+								</span>
+							);
+						}
+						if (normalized === "sale" || normalized === "on sale") {
+							return (
+								<span
+									className="rounded bg-red-600 px-2 py-1 font-medium text-white text-xs shadow-sm"
+									key={rawBadge}
+								>
+									{label}
+								</span>
+							);
+						}
+						if (normalized === "new seller") {
+							return (
+								<span
+									className="rounded border-primary border-l-4 bg-mauve-800 px-3 py-1 font-medium text-white text-xs shadow-sm"
+									key={rawBadge}
+								>
+									{label}
+								</span>
+							);
+						}
+						return (
+							<span
+								className="rounded bg-secondary px-2 py-1 font-medium text-white text-xs shadow-sm"
+								key={rawBadge}
+							>
+								{label}
+							</span>
+						);
+					})}
 				</div>
 			</div>
 

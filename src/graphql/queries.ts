@@ -92,6 +92,7 @@ export const GET_PRODUCTS = gql`
       format
       ribbon
       publisher
+      createdAt
       sortOrder
     }
   }

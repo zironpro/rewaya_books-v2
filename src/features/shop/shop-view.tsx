@@ -25,6 +25,7 @@ interface ShopViewProps {
 	books: BookProps[];
 	categories?: any[]; // Dummy generic category type
 	activeCategory?: string;
+	activeRibbon?: string;
 	searchQuery?: string;
 	totalCount?: number;
 	currentPage?: number;
@@ -38,6 +39,7 @@ export const ShopView = ({
 	books,
 	categories = [],
 	activeCategory,
+	activeRibbon,
 	searchQuery,
 	totalCount = 0,
 	currentPage = 1,
@@ -72,7 +74,8 @@ export const ShopView = ({
 				category: categoryIdToSearch,
 				q: searchQuery,
 				sort:
-					searchParams.get("sort") || (activeCategory ? "newest" : undefined),
+					searchParams.get("sort") ||
+					(activeCategory || activeRibbon ? "newest" : undefined),
 				page: nextPage,
 				limit: itemsPerPage,
 				customOrderIds: customOrderIds,
@@ -96,6 +99,7 @@ export const ShopView = ({
 		isFetching,
 		categoryIdToSearch,
 		activeCategory,
+		activeRibbon,
 		searchQuery,
 		searchParams,
 		itemsPerPage,
@@ -292,6 +296,7 @@ export const ShopView = ({
 									{activeCategory
 										? ` in ${categories.find((c) => c.slug === activeCategory)?.name ?? activeCategory}`
 										: ""}
+									{activeRibbon ? ` tagged "${activeRibbon}"` : ""}
 								</p>
 								<div className="flex items-center gap-6">
 									<ShopSortFieldset

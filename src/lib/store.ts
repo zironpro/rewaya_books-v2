@@ -17,6 +17,7 @@ export interface BookProps {
 	/** Collection/category slug */
 	categorySlug?: string;
 	badge?: "new seller" | "new arrival" | "best seller";
+	ribbon?: string | null;
 	variants?: ProductVariant[];
 	defaultVariant?: ProductVariant;
 	availableForSale?: boolean;

@@ -283,6 +283,7 @@ const typeDefs = gql`
       limit: Int
       customOrderIds: [ID!]
       inStockOnly: Boolean
+      ribbon: String
     ): ProductConnection!
     products: [Product!]!
     productBySlug(slug: String!): Product
@@ -535,10 +536,39 @@ const resolvers = {
 		},
 		productsPaginated: async (_: any, args: any) => {
 			await connectToDatabase();
-			const { category, q, sort, page = 1, limit = 25, customOrderIds, inStockOnly } = args;
+			const {
+				category,
+				q,
+				sort,
+				page = 1,
+				limit = 25,
+				customOrderIds,
+				inStockOnly,
+				ribbon,
+			} = args;
 			const skip = (page - 1) * limit;
 
 			let filter: any = inStockOnly ? { stock: { $gt: 0 } } : {};
+
+			if (ribbon) {
+				const escapedRibbon = ribbon
+					.trim()
+					.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+				const ribbonTokens =
+					ribbon.trim().toLowerCase() === "new arrival"
+						? ["new arrival", "new arrivals"]
+						: ribbon.trim().toLowerCase() === "new title"
+							? ["new title", "new titles"]
+							: ribbon.trim().toLowerCase() === "sale"
+								? ["sale", "on sale"]
+								: [escapedRibbon];
+				const pattern = ribbonTokens
+					.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+					.join("|");
+				filter.ribbon = {
+					$regex: new RegExp(`(^|,\\s*)(?:${pattern})(\\s*,|$)`, "i"),
+				};
+			}
 
 			if (category) {
 				const catLower = category.toLowerCase();

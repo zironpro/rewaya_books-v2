@@ -1,5 +1,6 @@
 import { HomepageView } from "@/features/home/homepage-view";
 import { graphqlClient } from "@/lib/graphql-client";
+import { hasRibbon } from "@/lib/ribbons";
 import {
 	GetBundlesDocument,
 	GetCategoriesDocument,
@@ -37,6 +38,29 @@ export default async function Home() {
 		console.error("Failed to fetch homepage data", e);
 	}
 
+	const byNewest = (list: any[]) =>
+		[...list].sort((a, b) => {
+			const timeA = a.createdAt ? Number(a.createdAt) || Date.parse(a.createdAt) || 0 : 0;
+			const timeB = b.createdAt ? Number(b.createdAt) || Date.parse(b.createdAt) || 0 : 0;
+			return timeB - timeA;
+		});
+
+	const newArrivalBooks = byNewest(
+		products.filter((p: any) =>
+			hasRibbon(p.ribbon, ["new arrival", "new arrivals"])
+		)
+	).slice(0, 12);
+
+	const newTitleBooks = byNewest(
+		products.filter((p: any) =>
+			hasRibbon(p.ribbon, ["new title", "new titles"])
+		)
+	).slice(0, 12);
+
+	const saleBooks = byNewest(
+		products.filter((p: any) => hasRibbon(p.ribbon, ["sale", "on sale"]))
+	).slice(0, 12);
+
 	const sections = [
 		{
 			sectionKey: "new-arrivals",
@@ -45,6 +69,39 @@ export default async function Home() {
 			href: "/shop",
 			books: products.slice(0, 8),
 		},
+		...(newArrivalBooks.length > 0
+			? [
+					{
+						sectionKey: "ribbon-new-arrival",
+						title: "New Arrivals",
+						subtitle: "New Arrival",
+						href: "/shop?ribbon=NEW%20ARRIVAL",
+						books: newArrivalBooks,
+					},
+				]
+			: []),
+		...(newTitleBooks.length > 0
+			? [
+					{
+						sectionKey: "ribbon-new-title",
+						title: "New Titles",
+						subtitle: "New Title",
+						href: "/shop?ribbon=NEW%20TITLE",
+						books: newTitleBooks,
+					},
+				]
+			: []),
+		...(saleBooks.length > 0
+			? [
+					{
+						sectionKey: "ribbon-sale",
+						title: "On Sale",
+						subtitle: "Sale",
+						href: "/shop?ribbon=SALE",
+						books: saleBooks,
+					},
+				]
+			: []),
 	];
 
 	// Filter and sort active categories
